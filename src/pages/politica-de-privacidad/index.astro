@@ -2,9 +2,9 @@
 ---
 export const prerender = true;
 
-import Layout from '../layouts/Layout.astro';
-import Header from '../components/Header.astro';
-import Footer from '../components/Footer.astro';
+import Layout from '../../layouts/Layout.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
 
 const updated = '20 de noviembre de 2026';
 ---
@@ -339,9 +339,10 @@ const updated = '20 de noviembre de 2026';
           <h3>Infraestructura y seguridad</h3>
 
           <p>
-            La infraestructura técnica de Voz Caballa utiliza servicios
-            de Cloudflare para alojamiento, distribución, seguridad
-            y protección frente a envíos automatizados, incluido
+            La infraestructura técnica de Voz Caballa utiliza
+            GitHub Pages, de GitHub, para el alojamiento de la web y
+            servicios de Cloudflare para la gestión del dominio y la
+            protección frente a envíos automatizados, incluido
             Cloudflare Turnstile cuando se encuentra integrado
             en los formularios.
           </p>
@@ -360,6 +361,14 @@ const updated = '20 de noviembre de 2026';
               rel="noopener noreferrer"
             >
               política de privacidad de Cloudflare
+            </a>
+            y la
+            <a
+              href="https://docs.github.com/es/site-policy/privacy-policies/github-general-privacy-statement"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              declaración de privacidad de GitHub
             </a>.
           </p>
 
@@ -469,7 +478,7 @@ const updated = '20 de noviembre de 2026';
 
           <p>
             Esto puede afectar a servicios de infraestructura, seguridad
-            y análisis prestados por Cloudflare, Google y Microsoft,
+            y análisis prestados por GitHub, Cloudflare, Google y Microsoft,
             según la configuración y las condiciones de cada servicio.
           </p>
 

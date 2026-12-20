@@ -1,13 +1,13 @@
 import type { APIRoute } from 'astro';
 import { createClient } from '@supabase/supabase-js';
 
-export const prerender = false;
+export const prerender = true;
 
 const SITE = 'https://vozcaballa.com';
 const STATIC_PATHS = [
   '/',
   '/testimonios',
-  '/expresate',
+  '/expresate/',
 ];
 
 function xmlEscape(value: string): string {
@@ -19,8 +19,7 @@ export const GET: APIRoute = async () => {
   const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL;
   const supabaseKey = import.meta.env.PUBLIC_SUPABASE_KEY;
 
-  // Include only public, published testimony pages. If Supabase is temporarily
-  // unavailable, still return a valid sitemap for the core public pages.
+  // Solo testimonios publicados. Si la base de datos falla, no se publica (sigue la versión anterior).
   if (supabaseUrl && supabaseKey) {
     try {
       const supabase = createClient(supabaseUrl, supabaseKey, { auth: { persistSession: false } });
@@ -43,7 +42,7 @@ export const GET: APIRoute = async () => {
         if (!data || data.length < pageSize) break;
       }
     } catch (error) {
-      console.error('No se pudieron incluir todos los testimonios en el sitemap:', error);
+      throw error;
     }
   }
 
@@ -55,7 +54,6 @@ export const GET: APIRoute = async () => {
   return new Response(body, {
     headers: {
       'Content-Type': 'application/xml; charset=utf-8',
-      'Cache-Control': 'public, max-age=0, s-maxage=300',
     },
   });
 };

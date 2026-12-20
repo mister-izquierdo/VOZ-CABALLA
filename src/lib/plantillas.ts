@@ -5,7 +5,7 @@
  * Todo el texto de las personas pasa por esc() para que nunca se pueda inyectar código.
  */
 import {
-  type TestimonioPublico,
+  type ArchivoPublico, type TestimonioPublico,
   esc, etiquetaCategoria, extracto, fechaCorta, numeroTexto, rutaFicha, variableColor,
 } from './testimonios';
 
@@ -66,4 +66,51 @@ export function tarjetaHtml(t: TestimonioPublico): string {
 
 export function listaHtml(items: TestimonioPublico[]): string {
   return items.map(tarjetaHtml).join('\n');
+}
+
+/** Ficha completa de un testimonio. */
+export function fichaHtml(t: TestimonioPublico, adjuntos: (ArchivoPublico & { url: string })[]): string {
+  const num = esc(numeroTexto(t.numero_publico));
+  const sensible = t.contenido_sensible;
+  const revisada = t.estado_documental === 'documentacion_revisada';
+  const imagenes = adjuntos.filter((a) => a.tipo_mime.startsWith('image/')).map((a) => a.url).slice(0, 4);
+  const cabeza = `<h1 class="ficha__frase">${esc(t.frase_destacada)}</h1>
+<p class="ficha__autor">${esc(t.nombre_publico)}</p>`;
+  const relato = `<h2 class="sr-only">Testimonio</h2>
+<p class="ficha__texto">${esc(t.testimonio)}</p>
+<h2 class="sr-only">¿Qué consecuencias sigue sufriendo?</h2>
+<p class="ficha__texto">${esc(t.consecuencias)}</p>`;
+  const miniaturas = adjuntos.map((a, i) => {
+    const u = esc(a.url);
+    if (a.tipo_mime.startsWith('image/')) {
+      return `<li><button type="button" class="miniatura" data-visor data-tipo="imagen" data-src="${u}" aria-label="Ver imagen ${i + 1} en pantalla completa"><img src="${u}" alt="Archivo adjunto ${i + 1} del testimonio ${num}" loading="lazy" decoding="async"></button></li>`;
+    }
+    if (a.tipo_mime.startsWith('video/')) {
+      return `<li><button type="button" class="miniatura miniatura--video" data-visor data-tipo="video" data-src="${u}" aria-label="Reproducir vídeo ${i + 1}"><video src="${u}#t=0.1" preload="metadata" muted playsinline tabindex="-1"></video><span class="miniatura__play" aria-hidden="true"></span></button></li>`;
+    }
+    if (a.tipo_mime === 'application/pdf') {
+      return `<li><a class="miniatura miniatura--pdf" href="${u}" target="_blank" rel="noopener noreferrer" aria-label="Abrir documento PDF ${i + 1}"><span>PDF</span></a></li>`;
+    }
+    return '';
+  }).join('');
+  return `<article class="ficha">
+<div class="ficha__cabecera">
+<p class="ficha__meta">${num} · <time datetime="${esc(t.publicado_en)}">${esc(fechaCorta(t.publicado_en))}</time></p>
+${botonCompartirHtml(t, imagenes)}
+</div>
+<p class="ficha__etiquetas"><span class="etiqueta etiqueta--cat" style="--cat: var(${esc(variableColor(t.categoria))})">${esc(etiquetaCategoria(t.categoria, t.categoria_otra))}</span>${sensible ? ' <span class="etiqueta etiqueta--sensible">Contenido sensible</span>' : ''}</p>
+${sensible
+    ? `<details class="ficha__sensible"><summary>Este testimonio contiene contenido sensible. Pulsa para leerlo con precaución.</summary>${cabeza}${relato}</details>`
+    : `${cabeza}<hr class="ficha__linea">${relato}`}
+${miniaturas ? `<hr class="ficha__linea"><h2 class="ficha__apartado">Archivos</h2><ul class="miniaturas">${miniaturas}</ul>` : ''}
+<hr class="ficha__linea">
+<p class="ficha__documentacion">${revisada ? '<span class="sello sello--revisada">Documentación revisada</span>' : '<span class="sello sello--sin">Sin documentación aportada</span>'}</p>
+<p class="ficha__nota">${revisada
+    ? 'El equipo ha comprobado que los documentos aportados parecen coherentes con el relato. No es una verificación judicial de los hechos.'
+    : 'Este testimonio se publica sin documentación aportada. Es el relato de la persona y no una verificación judicial de los hechos.'} VOZ CABALLA no es un canal oficial de denuncias.</p>
+</article>`;
+}
+
+export function fichaVaciaHtml(titulo: string, texto: string): string {
+  return `<div class="ficha ficha--vacia"><h1 class="ficha__frase">${esc(titulo)}</h1><p class="ficha__texto">${esc(texto)}</p></div>`;
 }

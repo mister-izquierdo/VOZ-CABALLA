@@ -1,8 +1,12 @@
 /**
  * VOZ CABALLA · scripts/testimonios.ts
  * Página de Testimonios: búsqueda en vivo, categorías y «Ver más testimonios...»
- * sin recargar la página. Sin JavaScript, la página sigue funcionando con enlaces normales.
+ * sin recargar la página. Pregunta directamente a la base de datos (solo lo publicado).
  */
+import { listaHtml } from '../lib/plantillas';
+import { SITIO } from '../lib/sitio';
+import { buscarTestimonios } from '../lib/supabase-publico';
+
 const raiz = document.querySelector<HTMLElement>('[data-testimonios]');
 if (raiz) iniciar(raiz);
 
@@ -12,7 +16,7 @@ function iniciar(raiz: HTMLElement): void {
   const campo = formulario.querySelector<HTMLInputElement>('input[name="q"]')!;
   const resumen = raiz.querySelector<HTMLElement>('[data-resumen]');
   const columna = lista.parentElement!;
-  const chips = Array.from(raiz.querySelectorAll<HTMLAnchorElement>('[data-categoria]'));
+  const chips = Array.from(raiz.querySelectorAll<HTMLAnchorElement>('.chip[data-categoria]'));
 
   let categoria = new URLSearchParams(location.search).get('categoria') ?? '';
   let pagina = 1;
@@ -62,20 +66,23 @@ function iniciar(raiz: HTMLElement): void {
       boton.textContent = 'Ver más testimonios...';
       columna.append(boton);
     }
+    boton.removeAttribute('aria-busy'); // si no, solo se podía pulsar una vez
     boton.href = '/testimonios?' + consulta({ pagina: String(pagina + 1) });
   }
 
-  async function cargar(reemplazar: boolean): Promise<void> {
+  async function cargar(reemplazar: boolean, inicial = false): Promise<void> {
     const mio = ++pedido;
     if (reemplazar) pagina = 1;
     else pagina += 1;
     const boton = botonVerMas();
     boton?.setAttribute('aria-busy', 'true');
     try {
-      const r = await fetch('/api/testimonios?' + consulta({ pagina: String(pagina) }));
-      const datos = (await r.json()) as { html?: string; hayMas?: boolean; total?: number; error?: string };
+      const r = await buscarTestimonios({
+        q: campo.value.trim().slice(0, 80), categoria,
+        desde: (pagina - 1) * SITIO.porPagina, limite: SITIO.porPagina,
+      });
+      const datos = { html: listaHtml(r.items), hayMas: pagina * SITIO.porPagina < r.total, total: r.total };
       if (mio !== pedido) return;
-      if (!r.ok || datos.html === undefined) throw new Error(datos.error ?? 'Error');
 
       if (reemplazar) {
         lista.innerHTML =
@@ -93,9 +100,14 @@ function iniciar(raiz: HTMLElement): void {
       if (mio !== pedido) return;
       if (!reemplazar) pagina -= 1;
       botonVerMas()?.removeAttribute('aria-busy');
-      if (reemplazar) lista.innerHTML = '<p class="lista__vacia">No hemos podido cargar los testimonios. Inténtalo de nuevo.</p>';
+      if (reemplazar && !inicial) lista.innerHTML = '<p class="lista__vacia">No hemos podido cargar los testimonios. Inténtalo de nuevo.</p>';
     }
   }
+
+  // Al abrir: filtros de la dirección y lista al día
+  const inicio = new URLSearchParams(location.search);
+  campo.value = (inicio.get('q') ?? '').slice(0, 80);
+  void cargar(true, !campo.value && !categoria);
 
   // Búsqueda en vivo (espera un momento a que termines de escribir)
   campo.addEventListener('input', () => {
@@ -110,7 +122,8 @@ function iniciar(raiz: HTMLElement): void {
 
   // Categorías: un clic filtra; otro clic sobre la misma quita el filtro
   raiz.addEventListener('click', (e) => {
-    const chip = (e.target as HTMLElement).closest<HTMLAnchorElement>('[data-categoria]');
+    // «.chip» es imprescindible: el botón de compartir también lleva data-categoria
+    const chip = (e.target as HTMLElement).closest<HTMLAnchorElement>('.chip[data-categoria]');
     if (chip) {
       e.preventDefault();
       categoria = chip.dataset.categoria === categoria ? '' : (chip.dataset.categoria ?? '');

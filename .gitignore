@@ -29,3 +29,4 @@ pnpm-debug.log*
 .dev.vars
 .dev.vars.*
 supabase/.temp/
+!.env.production

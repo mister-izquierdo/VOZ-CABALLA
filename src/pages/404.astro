@@ -1,0 +1,46 @@
+---
+/**
+ * VOZ CABALLA · pages/404.astro
+ * Página no encontrada. También pinta los testimonios recién publicados, cuya página
+ * todavía no se ha generado (scripts/ficha.ts los busca en la base de datos).
+ */
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import PanelCompartir from '../components/PanelCompartir.astro';
+import { fichaVaciaHtml } from '../lib/plantillas';
+---
+
+<Layout title="Página no encontrada · VOZ CABALLA" description="Esta página no existe o ya no está disponible." noindex={true}>
+  <script is:inline>
+    // Direcciones con una barra de más (/testimonios/): se abren sin ella
+    if (/^\/(testimonios|testimonio\/\d+)\/+$/.test(location.pathname)) location.replace(location.pathname.replace(/\/+$/, '') + location.search + location.hash);
+  </script>
+  <Header current="testimonios" />
+
+  <main class="ficha-pagina">
+    <div class="ficha-pagina__columna">
+      <a class="ficha-volver" href="/testimonios">← Volver a testimonios</a>
+
+      <div data-ficha="" set:html={fichaVaciaHtml('Página no encontrada', 'Esta página no existe o ya no está disponible.')} />
+
+      <div class="ficha-cta">
+        <p class="ficha-cta__texto">¿Viviste los acontecimientos? <strong>Tu historia importa.</strong></p>
+        <a class="btn-rojo" href="/expresate">Comenzar con respeto</a>
+      </div>
+    </div>
+  </main>
+
+  <dialog class="visor" id="visor" aria-label="Archivo adjunto">
+    <button type="button" class="visor__cerrar" data-visor-cerrar aria-label="Cerrar">×</button>
+    <div class="visor__contenido" data-visor-contenido></div>
+  </dialog>
+
+  <PanelCompartir />
+  <Footer />
+
+  <script>
+    import '../scripts/visor';
+    import '../scripts/ficha';
+  </script>
+</Layout>

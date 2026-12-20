@@ -2,10 +2,9 @@
 /**
  * VOZ CABALLA · pages/testimonios.astro
  * Archivo público de testimonios: buscador, categorías y fichas (diseño TESTIMONIOS.svg).
- * Se genera en el servidor en cada visita, así un testimonio recién publicado aparece al instante.
+ * Se genera con los más recientes y, al abrirla, scripts/testimonios.ts los pone al día desde la
+ * base de datos: un testimonio recién publicado (o retirado) se refleja al instante.
  */
-export const prerender = false;
-
 import Layout from '../layouts/Layout.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
@@ -15,24 +14,11 @@ import { listaHtml } from '../lib/plantillas';
 import { SITIO } from '../lib/sitio';
 import { buscarTestimonios, contarPublicados } from '../lib/supabase-publico';
 
-const q = (Astro.url.searchParams.get('q') ?? '').slice(0, 80).trim();
-const categoriaParam = Astro.url.searchParams.get('categoria') ?? '';
-const categoria = CATEGORIAS.some((c) => c.valor === categoriaParam) ? categoriaParam : '';
-const pagina = Math.min(200, Math.max(1, Number.parseInt(Astro.url.searchParams.get('pagina') ?? '1', 10) || 1));
-
-let items: Awaited<ReturnType<typeof buscarTestimonios>>['items'] = [];
-let total = 0;
-let voces = 0;
-let fallo = false;
-try {
-  const r = await buscarTestimonios({ q, categoria, desde: (pagina - 1) * SITIO.porPagina, limite: SITIO.porPagina });
-  items = r.items;
-  total = r.total;
-  voces = await contarPublicados();
-} catch (error) {
-  console.error('Error al cargar los testimonios:', error);
-  fallo = true;
-}
+const q = '';
+const categoria = '';
+const pagina = 1;
+const { items, total } = await buscarTestimonios({ desde: 0, limite: SITIO.porPagina });
+const voces = await contarPublicados();
 const hayMas = pagina * SITIO.porPagina < total;
 
 /** Dirección de la lista con los filtros cambiados. */
@@ -44,8 +30,6 @@ function enlace(cambios: Record<string, string | number | null>): string {
   return '/testimonios' + (texto ? '?' + texto : '');
 }
 
-// La página cambia al publicar o retirar testimonios: nunca se guarda mucho tiempo en caché
-Astro.response.headers.set('Cache-Control', 'public, max-age=0, s-maxage=30');
 ---
 
 <Layout
@@ -53,7 +37,6 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=0, s-maxage=30');
   description="Lee historias y testimonios de personas de Ceuta. Explora el archivo ciudadano de Voz Caballa por categorías y encuentra relatos en primera persona."
   canonical="https://vozcaballa.com/testimonios"
   ogImage="https://vozcaballa.com/og-default.png"
-  noindex={Boolean(q || categoria || pagina > 1)}
 >
   <Header current="testimonios" voces={voces} />
 
@@ -107,9 +90,8 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=0, s-maxage=30');
       </p>
 
       <div class="lista" data-lista>
-        {fallo && <p class="lista__vacia">No hemos podido cargar los testimonios. Inténtalo de nuevo en unos minutos.</p>}
         {
-          !fallo && items.length === 0 && (
+          items.length === 0 && (
             <p class="lista__vacia">
               {q || categoria
                 ? 'No hay testimonios que coincidan con tu búsqueda.'

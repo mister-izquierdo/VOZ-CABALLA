@@ -9,9 +9,10 @@ import type { ArchivoPublico, TestimonioPublico } from './testimonios';
 const URL = import.meta.env.PUBLIC_SUPABASE_URL as string | undefined;
 const KEY = import.meta.env.PUBLIC_SUPABASE_KEY as string | undefined;
 
+let unico: ReturnType<typeof createClient> | undefined;
 function cliente() {
   if (!URL || !KEY) throw new Error('Falta PUBLIC_SUPABASE_URL o PUBLIC_SUPABASE_KEY en el archivo .env');
-  return createClient(URL, KEY, { auth: { persistSession: false } });
+  return unico ??= createClient(URL, KEY, { auth: { persistSession: false } });
 }
 
 export interface ResultadoBusqueda {
@@ -47,6 +48,20 @@ export async function obtenerTestimonio(numero: number): Promise<TestimonioPubli
   return (data as TestimonioPublico | null) ?? null;
 }
 
+/** Todos los publicados (para generar una página por testimonio). */
+export async function todosLosTestimonios(): Promise<TestimonioPublico[]> {
+  const todos: TestimonioPublico[] = [];
+  const bloque = 500;
+  for (let desde = 0; ; desde += bloque) {
+    const { data, error } = await cliente()
+      .from('testimonios_publicos').select('*')
+      .order('numero_publico', { ascending: true }).range(desde, desde + bloque - 1);
+    if (error) throw new Error(error.message);
+    todos.push(...((data ?? []) as TestimonioPublico[]));
+    if (!data || data.length < bloque) return todos;
+  }
+}
+
 export async function archivosDelTestimonio(testimonioId: string): Promise<ArchivoPublico[]> {
   const { data, error } = await cliente()
     .from('archivos_publicos')
@@ -79,7 +94,7 @@ export function urlImagenCompartir(numero: number, version: string): string {
 /** ¿Existe esa imagen? (por si un testimonio se publicó sin generarla). */
 export async function existeImagen(direccion: string): Promise<boolean> {
   try {
-    const r = await fetch(direccion, { method: 'HEAD', signal: AbortSignal.timeout(1500) });
+    const r = await fetch(direccion, { method: 'HEAD', signal: AbortSignal.timeout(10000) });
     return r.ok;
   } catch {
     return false;

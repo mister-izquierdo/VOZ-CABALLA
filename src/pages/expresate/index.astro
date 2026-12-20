@@ -5,12 +5,12 @@
  * Por ahora solo valida en el navegador; el envío se conecta en el siguiente paso.
  */
 export const prerender = true; // página estática: se genera una sola vez
-import Layout from '../layouts/Layout.astro';
-import Header from '../components/Header.astro';
-import Footer from '../components/Footer.astro';
-import { CATEGORIAS } from '../lib/categorias';
-import { REGLAS } from '../lib/formulario-reglas';
-import { diasTranscurridos, etiquetaDias } from '../lib/contadores';
+import Layout from '../../layouts/Layout.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import { CATEGORIAS } from '../../lib/categorias';
+import { REGLAS } from '../../lib/formulario-reglas';
+import { diasTranscurridos, etiquetaDias } from '../../lib/contadores';
 
 const dias = diasTranscurridos();
 ---
@@ -255,6 +255,6 @@ const dias = diasTranscurridos();
   <!-- Script de Cloudflare Turnstile (comprobación anti-robots) -->
   <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
   <script>
-    import '../scripts/formulario';
+    import '../../scripts/formulario';
   </script>
 </Layout>
